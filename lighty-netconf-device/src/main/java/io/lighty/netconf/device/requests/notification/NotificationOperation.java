@@ -7,9 +7,9 @@
  */
 package io.lighty.netconf.device.requests.notification;
 
-import io.lighty.codecs.util.ConverterUtils;
 import io.lighty.codecs.util.XmlNodeConverter;
 import io.lighty.codecs.util.exception.SerializationException;
+import io.lighty.netconf.device.utils.ModelUtils;
 import io.lighty.netconf.device.utils.RPCUtil;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -38,6 +38,7 @@ import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.data.api.schema.ContainerNode;
 import org.opendaylight.yangtools.yang.model.api.EffectiveModelContext;
 import org.opendaylight.yangtools.yang.model.api.NotificationDefinition;
+import org.opendaylight.yangtools.yang.model.api.stmt.NotificationEffectiveStatement;
 import org.opendaylight.yangtools.yang.model.api.stmt.SchemaNodeIdentifier.Absolute;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,17 +69,17 @@ public class NotificationOperation implements SessionAwareNetconfOperation {
             final ContainerNode containerNode = this.adapterContext.currentSerializer()
                     .toNormalizedNodeNotification(notificationMessage);
 
-            final Optional<? extends NotificationDefinition> notificationDefinition =
-                    ConverterUtils.loadNotification(this.effectiveModelContext, quName);
+            final Optional<NotificationEffectiveStatement> notificationStatement =
+                    ModelUtils.loadNotification(this.effectiveModelContext, quName);
             final XmlNodeConverter xmlNodeConverter = new XmlNodeConverter(this.effectiveModelContext);
 
-            if (notificationDefinition.isEmpty()) {
+            if (notificationStatement.isEmpty()) {
                 throw new UnsupportedOperationException("Cannot load definition for QName: " + quName);
             }
 
             final Writer writer;
             try {
-                writer = xmlNodeConverter.serializeRpc(Absolute.of(notificationDefinition.get().getQName()),
+                writer = xmlNodeConverter.serializeRpc(Absolute.of(notificationStatement.get().argument()),
                         containerNode);
                 try (InputStream is = new ByteArrayInputStream(writer.toString().getBytes(StandardCharsets.UTF_8))) {
                     final DocumentBuilder builder = UntrustedXML.newDocumentBuilder();
