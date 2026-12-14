@@ -10,16 +10,15 @@ package io.lighty.netconf.device.utils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Optional;
+import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EstablishSubscription;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.SubscriptionStarted;
+import org.opendaylight.yang.svc.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.YangModuleInfoImpl;
 import org.opendaylight.yangtools.binding.runtime.spi.BindingRuntimeHelpers;
 import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.model.api.EffectiveModelContext;
-import org.opendaylight.yangtools.yang.model.api.NotificationDefinition;
-import org.opendaylight.yangtools.yang.model.api.RpcDefinition;
 import org.opendaylight.yangtools.yang.test.util.YangParserTestUtils;
 
 class ModelUtilsTest {
@@ -30,37 +29,35 @@ class ModelUtilsTest {
 
     @BeforeAll
     static void setUp() {
-        effectiveModelContext = BindingRuntimeHelpers.createEffectiveModel(EstablishSubscription.class);
+        effectiveModelContext = BindingRuntimeHelpers.createEffectiveModel(List.of(YangModuleInfoImpl.INSTANCE));
         ambiguousContext = YangParserTestUtils.parseYang(
             ambiguousModule(AMBIGUOUS_NAMESPACE, "2020-01-01"), ambiguousModule(AMBIGUOUS_NAMESPACE, "2021-01-01"));
     }
 
     @Test
     void testLoadRpc() {
-        final Optional<? extends RpcDefinition> loadedRpc =
-            ModelUtils.loadRpc(effectiveModelContext, EstablishSubscription.QNAME);
+        final var loadedRpc = ModelUtils.loadRpc(effectiveModelContext, EstablishSubscription.QNAME);
         assertTrue(loadedRpc.isPresent());
         assertEquals(EstablishSubscription.QNAME, loadedRpc.orElseThrow().getQName());
     }
 
     @Test
     void testLoadRpcWithoutRevision() {
-        final QName noRevision = QName.create(EstablishSubscription.QNAME.getNamespace().toString(),
+        final var noRevision = QName.create(EstablishSubscription.QNAME.getNamespace().toString(),
             EstablishSubscription.QNAME.getLocalName());
         assertTrue(ModelUtils.loadRpc(effectiveModelContext, noRevision).isPresent());
     }
 
     @Test
     void testLoadNotification() {
-        final Optional<? extends NotificationDefinition> loadedNotification =
-            ModelUtils.loadNotification(effectiveModelContext, SubscriptionStarted.QNAME);
+        final var loadedNotification = ModelUtils.loadNotification(effectiveModelContext, SubscriptionStarted.QNAME);
         assertTrue(loadedNotification.isPresent());
         assertEquals(SubscriptionStarted.QNAME, loadedNotification.orElseThrow().getQName());
     }
 
     @Test
     void testLoadMissing() {
-        final QName missing = QName.create(EstablishSubscription.QNAME, "non-existent");
+        final var missing = QName.create(EstablishSubscription.QNAME, "non-existent");
         assertTrue(ModelUtils.loadRpc(effectiveModelContext, missing).isEmpty());
         assertTrue(ModelUtils.loadNotification(effectiveModelContext, missing).isEmpty());
     }
@@ -68,12 +65,12 @@ class ModelUtilsTest {
     @Test
     void testLoadRpcAmbiguousNamespace() {
         // no revision: namespace matches two modules, so the lookup is ambiguous and must be empty
-        final QName ambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "test-rpc");
+        final var ambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "test-rpc");
         assertTrue(ModelUtils.loadRpc(ambiguousContext, ambiguousQName).isEmpty());
 
         // with revision: exactly one module matches, so the same RPC must be found
-        final QName unambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "2021-01-01", "test-rpc");
-        final Optional<? extends RpcDefinition> loadedRpc = ModelUtils.loadRpc(ambiguousContext, unambiguousQName);
+        final var unambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "2021-01-01", "test-rpc");
+        final var loadedRpc = ModelUtils.loadRpc(ambiguousContext, unambiguousQName);
         assertTrue(loadedRpc.isPresent());
         assertEquals(unambiguousQName, loadedRpc.orElseThrow().getQName());
     }
@@ -81,13 +78,12 @@ class ModelUtilsTest {
     @Test
     void testLoadNotificationAmbiguousNamespace() {
         // no revision: namespace matches two modules, so the lookup is ambiguous and must be empty
-        final QName ambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "test-notification");
+        final var ambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "test-notification");
         assertTrue(ModelUtils.loadNotification(ambiguousContext, ambiguousQName).isEmpty());
 
         // with revision: exactly one module matches, so the same notification must be found
-        final QName unambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "2021-01-01", "test-notification");
-        final Optional<? extends NotificationDefinition> loadedNotification =
-            ModelUtils.loadNotification(ambiguousContext, unambiguousQName);
+        final var unambiguousQName = QName.create(AMBIGUOUS_NAMESPACE, "2021-01-01", "test-notification");
+        final var loadedNotification = ModelUtils.loadNotification(ambiguousContext, unambiguousQName);
         assertTrue(loadedNotification.isPresent());
         assertEquals(unambiguousQName, loadedNotification.orElseThrow().getQName());
     }
